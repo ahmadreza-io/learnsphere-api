@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
+import { databaseUrlSchema } from "./database-url.schema.js";
 
 const secretSchema = z
   .string()
@@ -12,17 +13,7 @@ const envSchema = z.object({
 
   PORT: z.coerce.number().int().max(65535).default(3000),
 
-  DATABASE_URL: z
-    .string()
-    .min(1, "DATABASE_URL is required")
-    .refine((value) => {
-      try {
-        const url = new URL(value);
-        return url.protocol === "postgres" || url.protocol === "postgresql";
-      } catch {
-        return false;
-      }
-    }, "DATABASE_URL must be a valid PostgreSQL connection URL"),
+  DATABASE_URL: databaseUrlSchema,
 
   ACCESS_TOKEN_SECRET: secretSchema,
   REFRESH_TOKEN_SECRET: secretSchema,
