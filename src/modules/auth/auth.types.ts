@@ -4,3 +4,8 @@ export type AuthUser = Pick<
   typeof users.$inferSelect,
   "id" | "name" | "email" | "role"
 >;
+
+export type LoginResult = {
+  user: AuthUser;
+  accessToken: string;
+};

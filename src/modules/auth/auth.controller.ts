@@ -3,6 +3,8 @@ import { registerSchema } from "./auth.schema.js";
 import { authService } from "./auth.service.js";
 import type { ApiResponse } from "@/shared/types/api-response.js";
 import type { AuthUser } from "./auth.types.js";
+import { loginSchema } from "./auth.schema.js";
+import type { LoginResult } from "./auth.types.js";
 
 export const registerController: RequestHandler = async (req, res) => {
   // 1. Validate and normalize the incoming request.
@@ -20,4 +22,18 @@ export const registerController: RequestHandler = async (req, res) => {
   };
 
   return res.status(201).json(response);
+};
+
+export const loginController: RequestHandler = async (req, res) => {
+  const input = loginSchema.parse(req.body);
+
+  const result = await authService.login(input);
+
+  const response: ApiResponse<LoginResult> = {
+    success: true,
+    message: "Login successful",
+    data: result,
+  };
+
+  return res.status(200).json(response);
 };
