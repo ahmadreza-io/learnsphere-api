@@ -13,10 +13,14 @@ import {
 import type { RegisterInput, LoginInput } from "./auth.schema.js";
 import type { AuthUser, LoginResult } from "./auth.types.js";
 
+import {
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_TTL,
+  accessTokenKey,
+} from "./auth.constants.js";
+
 const BCRYPT_SALT_ROUNDS = 12;
-const ACCESS_TOKEN_TTL = "15m";
-const TOKEN_ISSUR = "learnsphere-api";
-const TOKEN_AUDIENCE = "learnsphere-client";
 
 // PostgreSQL's unique-violation error (Two concurrent requests could both pass it.)
 function isUniqueViolation(err: unknown) {
@@ -27,8 +31,6 @@ function isUniqueViolation(err: unknown) {
     err.code === "23505"
   );
 }
-
-const accessTokenKey = new TextEncoder().encode(env.ACCESS_TOKEN_SECRET);
 
 export const authService = {
   async register(input: RegisterInput): Promise<AuthUser> {
@@ -118,8 +120,8 @@ export const authService = {
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setSubject(authUser.id)
-      .setIssuer(TOKEN_ISSUR)
-      .setAudience(TOKEN_AUDIENCE)
+      .setIssuer(ACCESS_TOKEN_ISSUER)
+      .setAudience(ACCESS_TOKEN_ISSUER)
       .setIssuedAt()
       .setExpirationTime(ACCESS_TOKEN_TTL)
       .sign(accessTokenKey);

@@ -9,3 +9,8 @@ export type LoginResult = {
   user: AuthUser;
   accessToken: string;
 };
+
+export type AuthContext = {
+  userId: AuthUser["id"];
+  role: AuthUser["role"];
+};

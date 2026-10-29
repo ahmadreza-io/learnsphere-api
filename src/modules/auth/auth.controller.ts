@@ -2,9 +2,10 @@ import type { RequestHandler } from "express";
 import { registerSchema } from "./auth.schema.js";
 import { authService } from "./auth.service.js";
 import type { ApiResponse } from "@/shared/types/api-response.js";
-import type { AuthUser } from "./auth.types.js";
+import type { AuthContext, AuthUser } from "./auth.types.js";
 import { loginSchema } from "./auth.schema.js";
 import type { LoginResult } from "./auth.types.js";
+import { UnAuthorizedError } from "@/shared/errors/app.error.js";
 
 export const registerController: RequestHandler = async (req, res) => {
   // 1. Validate and normalize the incoming request.
@@ -33,6 +34,22 @@ export const loginController: RequestHandler = async (req, res) => {
     success: true,
     message: "Login successful",
     data: result,
+  };
+
+  return res.status(200).json(response);
+};
+
+export const meController: RequestHandler = (req, res) => {
+  const auth = req.auth;
+
+  if (!auth) {
+    throw new UnAuthorizedError("Authentication required");
+  }
+
+  const response: ApiResponse<AuthContext> = {
+    success: true,
+    message: "Authenticated user retrieved successfully",
+    data: auth,
   };
 
   return res.status(200).json(response);
