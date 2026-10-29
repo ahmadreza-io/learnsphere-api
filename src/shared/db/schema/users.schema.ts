@@ -11,7 +11,7 @@ import {
 
 export const userRoleEum = pgEnum("user_role", [
   "student",
-  "instrucor",
+  "instructor",
   "admin",
 ]);
 
