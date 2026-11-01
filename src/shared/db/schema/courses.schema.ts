@@ -56,7 +56,7 @@ export const courses = pgTable(
 
     check(
       "courses_publication_timestamp_check",
-      sql`(${table.status}='draft' AND ${table.publishedAt} IS NOT NULL)
+      sql`(${table.status}='draft' AND ${table.publishedAt} IS NULL)
       OR (${table.status} IN ('published','archived')  AND ${table.publishedAt} IS NOT NULL )`,
     ),
   ],

@@ -3,6 +3,7 @@ import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { courseRouter } from "./modules/courses/courses.routes.js";
 
 import { errorHandler } from "./shared/middleware/error-handler.js";
 import { NotFoundError } from "./shared/errors/app.error.js";
@@ -16,6 +17,7 @@ app.use(pinoHttp());
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/courses", courseRouter);
 
 // unknown routes
 app.use((_req, res, next) => {
