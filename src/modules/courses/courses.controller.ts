@@ -1,7 +1,11 @@
 import type { RequestHandler } from "express";
 import { courseService } from "./courses.service.js";
-import { createCourseSchema } from "./courses.schema.js";
-import type { Course } from "./courses.types.js";
+import {
+  createCourseSchema,
+  courseIdParamsSchema,
+  listCoursesQuerySchema,
+} from "./courses.schema.js";
+import type { Course, listCoursesResult } from "./courses.types.js";
 import type { ApiResponse } from "@/shared/types/api-response.js";
 import { UnAuthorizedError } from "@/shared/errors/app.error.js";
 
@@ -29,4 +33,35 @@ export const createCourseController: RequestHandler = async (req, res) => {
   };
 
   return res.status(201).json(response);
+};
+
+export const getCourseController: RequestHandler = async (req, res) => {
+  // 1. Validate query parameters.
+  const query = listCoursesQuerySchema.parse(req.query);
+
+  // 2. Retrieve published courses.
+  const result = await courseService.getPublishedCourses(query);
+
+  // 3. Build API response.
+  const response: ApiResponse<listCoursesResult> = {
+    success: true,
+    message: "Courses retrieved successfully",
+    data: result,
+  };
+
+  return res.status(200).json(response);
+};
+
+export const getCourseByIdController: RequestHandler = async (req, res) => {
+  const { courseId } = courseIdParamsSchema.parse(req.params);
+
+  const course = await courseService.getPublishedCourseById(courseId);
+
+  const response: ApiResponse<Course> = {
+    success: true,
+    message: "Course retrieved successfully",
+    data: course,
+  };
+
+  return res.status(200).json(response);
 };

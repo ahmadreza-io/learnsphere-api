@@ -10,4 +10,22 @@ export type NewCourse = typeof courses.$inferInsert;
 export type CourseStatus = Course["status"];
 
 // Re-export the Zod-inferred request types.
-export type { CreateCourseInput, UpdateCourseInput } from "./courses.schema.js";
+export type {
+  CreateCourseInput,
+  UpdateCourseInput,
+  ListCoursesQuery,
+} from "./courses.schema.js";
+
+export type CoursePagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+
+export type listCoursesResult = {
+  courses: Course[];
+  pagination: CoursePagination;
+};

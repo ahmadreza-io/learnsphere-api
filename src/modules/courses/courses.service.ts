@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, and, asc, count, desc, ilike } from "drizzle-orm";
 import { db } from "@/shared/db/client.js";
 import { courses, users } from "@/shared/db/schema/index.js";
 
@@ -8,7 +8,12 @@ import {
   NotFoundError,
 } from "@/shared/errors/app.error.js";
 
-import type { Course, CreateCourseInput } from "./courses.types.js";
+import type {
+  Course,
+  CreateCourseInput,
+  ListCoursesQuery,
+  listCoursesResult,
+} from "./courses.types.js";
 
 const MAX_SLUG_ATTEMPTS = 100;
 
@@ -87,5 +92,69 @@ export const courseService = {
 
       throw new ConflictError("Unable to generate a unique course slug");
     });
+  },
+
+  async getPublishedCourses(
+    query: ListCoursesQuery,
+  ): Promise<listCoursesResult> {
+    const { page, limit, search } = query;
+
+    // Calculate the database offset.
+    const offset = (page - 1) * limit;
+
+    // Public course queries must always filter by published status.
+    const condition = [eq(courses.status, "published")];
+
+    // Add title search when a search term is provided.
+    if (search) {
+      condition.push(ilike(courses.title, `%${search}%`));
+    }
+
+    const whereCondition = and(...condition);
+
+    // Retrieve the total number of matching courses.
+    const [countResult] = await db
+      .select({ total: count() })
+      .from(courses)
+      .where(whereCondition);
+
+    const total = countResult?.total ?? 0;
+
+    // Retrieve the courses for the requested page.
+    const courseList = await db
+      .select()
+      .from(courses)
+      .where(whereCondition)
+      .orderBy(desc(courses.createdAt), asc(courses.id))
+      .limit(limit)
+      .offset(offset);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      courses: courseList,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
+  },
+
+  async getPublishedCourseById(courseId: string): Promise<Course> {
+    const [course] = await db
+      .select()
+      .from(courses)
+      .where(and(eq(courses.id, courseId), eq(courses.status, "published")))
+      .limit(1);
+
+    if (!course) {
+      throw new NotFoundError("Course not found");
+    }
+
+    return course;
   },
 };

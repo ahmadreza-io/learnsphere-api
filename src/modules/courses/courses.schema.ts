@@ -19,7 +19,7 @@ export const createCourseSchema = z
     title: courseTitleSchema,
     description: courseDescriptionSchema,
   })
-  .strict();
+  .strict(); // Rejecting Unknown Object Keys
 
 //   updated course
 export const updateCourseSchema = z
@@ -33,5 +33,26 @@ export const updateCourseSchema = z
   });
 // using refine => A request like this should not be accepted: {} , An update must contain at least one field to modify.
 
+// Query parameters for listing courses.
+export const listCoursesQuerySchema = z
+  .object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+    search: z
+      .string()
+      .max(100, "Search con not exceed 100 characters")
+      .optional(),
+  })
+  .strict();
+
+// Route parameters for retrieving a single course.
+export const courseIdParamsSchema = z
+  .object({
+    courseId: z.string().uuid("Invalid course ID"),
+  })
+  .strict();
+
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
+export type CourseIdParams = z.infer<typeof courseIdParamsSchema>;
