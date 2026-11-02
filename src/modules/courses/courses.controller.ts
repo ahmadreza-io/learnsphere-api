@@ -4,6 +4,7 @@ import {
   createCourseSchema,
   courseIdParamsSchema,
   listCoursesQuerySchema,
+  updateCourseSchema,
 } from "./courses.schema.js";
 import type { Course, listCoursesResult } from "./courses.types.js";
 import type { ApiResponse } from "@/shared/types/api-response.js";
@@ -64,4 +65,69 @@ export const getCourseByIdController: RequestHandler = async (req, res) => {
   };
 
   return res.status(200).json(response);
+};
+
+export const updateCourseController: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new UnAuthorizedError("Authentication required");
+  }
+
+  const { courseId } = courseIdParamsSchema.parse(req.params);
+  const input = updateCourseSchema.parse(req.body);
+
+  const updatedCourse = await courseService.updateCourse(
+    courseId,
+    req.auth.userId,
+    input,
+  );
+
+  const response: ApiResponse<Course> = {
+    success: true,
+    message: "Course updated successfully",
+    data: updatedCourse,
+  };
+
+  return res.status(200).json(response);
+};
+
+export const archiveCourseController: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new UnAuthorizedError("Authentication required");
+  }
+
+  const { courseId } = courseIdParamsSchema.parse(req.params);
+
+  const archivedCourse = await courseService.archiveCourse(
+    courseId,
+    req.auth.userId,
+  );
+
+  const response: ApiResponse<Course> = {
+    success: true,
+    message: "Course archived successfully",
+    data: archivedCourse,
+  };
+
+  return res.status(200).json(response);
+};
+
+export const publishCourseController: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new UnAuthorizedError("Authentication required");
+  }
+
+  const { courseId } = courseIdParamsSchema.parse(req.params);
+
+  const publishedCourse = await courseService.publishCourse(
+    courseId,
+    req.auth.userId,
+  );
+
+  const response: ApiResponse<Course> = {
+    success: true,
+    message: "Course published successfully",
+    data: publishedCourse,
+  };
+
+  res.status(200).json(response);
 };

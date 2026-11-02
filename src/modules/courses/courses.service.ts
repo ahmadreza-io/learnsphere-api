@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { eq, and, asc, count, desc, ilike } from "drizzle-orm";
+import slugify from "slugify";
 import { db } from "@/shared/db/client.js";
 import { courses, users } from "@/shared/db/schema/index.js";
 
@@ -14,86 +16,89 @@ import type {
   ListCoursesQuery,
   listCoursesResult,
 } from "./courses.types.js";
+import type { UpdateCourseInput } from "./courses.types.js";
 
-const MAX_SLUG_ATTEMPTS = 100;
+const MAX_SLUG_LENGTH = 220;
 
-// Convert a course title into a URL-friendly slug.
-function generateSlug(title: string) {
-  return (
-    title
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim()
-      .replace(/[^\p{L}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "") || "course"
-  );
+/**
+ * Generates a unique, readable slug using the course title and UUID.
+ *
+ * Example:
+ * introduction-to-node-js-34c41dff-a5d1-480e-a43f-41866d4476c2
+ *
+ * The slug is generated only when the course is created.
+ */
+function generateCourseSlug(title: string, courseId: string): string {
+  const titleString =
+    slugify(title, {
+      lower: true,
+      strict: true,
+      trim: true,
+    }) || "course";
+
+  const suffix = `${courseId}`;
+
+  // Reserve enough space for the hyphen and complete UUID.
+  const availableTitleLength = MAX_SLUG_LENGTH - suffix.length;
+
+  const readableTitle =
+    titleString.slice(0, availableTitleLength).replace(/-+$/g, "") || "course";
+
+  return `${readableTitle}-${suffix}`;
 }
 
-// Create a course and associate it with its instructor.
+/**
+ * Creates a course for an instructor.
+ * New courses are created with draft status.
+ */
 export const courseService = {
   async createCourse(
     instructorId: string,
     input: CreateCourseInput,
   ): Promise<Course> {
     return db.transaction(async (tx) => {
-      // 1. Verify that the instructor exists.
-      // FOR SHARE prevents the user from being deleted or
-      // having their role changed while this transaction runs.
+      // Verify that the user exists and has the instructor role.
       const [instructor] = await tx
-        .select({
-          id: users.id,
-          role: users.role,
-        })
+        .select({ id: users.id, role: users.role })
         .from(users)
         .where(eq(users.id, instructorId))
-        .limit(1)
         .for("share");
 
       if (!instructor) {
-        throw new NotFoundError("Instructor account not found");
+        throw new NotFoundError("Instructor not found");
       }
 
-      // 2. Verify that the user has instructor privileges.
       if (instructor.role !== "instructor") {
         throw new ForbiddenError("Only instructors can create courses");
       }
 
-      // 3. Generate a base slug from the course title.
-      const baseSlug = generateSlug(input.title);
+      // Generate the UUID before creating the slug.
+      const courseId = randomUUID();
+      const slug = generateCourseSlug(input.title, courseId);
 
-      // 4. Insert the course, retrying if its slug already exists.
-      for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt++) {
-        const suffix = attempt === 1 ? "" : `-${attempt}`;
+      const [createdCourse] = await tx
+        .insert(courses)
+        .values({
+          id: courseId,
+          instructorId,
+          title: input.title,
+          description: input.description,
+          slug,
+          status: "draft",
+        })
+        .returning();
 
-        // PostgreSQL varchar limit: 220 characters.
-        const availableLength = 220 - suffix.length;
-
-        const slug = `${baseSlug.slice(0, availableLength).replace(/-+$/g, "")}${suffix}`;
-
-        const [newCourse] = await tx
-          .insert(courses)
-          .values({
-            instructorId: instructor.id,
-            title: input.title,
-            description: input.description ?? null,
-            slug,
-            status: "draft",
-          })
-          .onConflictDoNothing({
-            target: courses.slug,
-          })
-          .returning();
-
-        if (newCourse) {
-          return newCourse;
-        }
+      if (!createdCourse) {
+        throw new Error("Course creation failed");
       }
 
-      throw new ConflictError("Unable to generate a unique course slug");
+      return createdCourse;
     });
   },
 
+  /**
+   * Returns published courses with pagination and optional title search.
+   */
   async getPublishedCourses(
     query: ListCoursesQuery,
   ): Promise<listCoursesResult> {
@@ -119,6 +124,7 @@ export const courseService = {
       .where(whereCondition);
 
     const total = countResult?.total ?? 0;
+    const totalPages = Math.ceil(total / limit);
 
     // Retrieve the courses for the requested page.
     const courseList = await db
@@ -127,9 +133,7 @@ export const courseService = {
       .where(whereCondition)
       .orderBy(desc(courses.createdAt), asc(courses.id))
       .limit(limit)
-      .offset(offset);
-
-    const totalPages = Math.ceil(total / limit);
+      .offset((page - 1) * limit);
 
     return {
       courses: courseList,
@@ -144,6 +148,10 @@ export const courseService = {
     };
   },
 
+  /**
+   * Returns a single published course.
+   * Draft and archived courses are not publicly accessible.
+   */
   async getPublishedCourseById(courseId: string): Promise<Course> {
     const [course] = await db
       .select()
@@ -156,5 +164,153 @@ export const courseService = {
     }
 
     return course;
+  },
+
+  /**
+   * Updates a course owned by the instructor.
+   *
+   * The slug is intentionally immutable:
+   * changing a course title does not change its URL.
+   */
+  async updateCourse(
+    courseId: string,
+    instructorId: string,
+    input: UpdateCourseInput,
+  ): Promise<Course> {
+    return db.transaction(async (tx) => {
+      // Lock the course while checking ownership and updating it.
+      const [existingCourse] = await tx
+        .select()
+        .from(courses)
+        .where(eq(courses.id, courseId))
+        .limit(1)
+        .for("update");
+
+      if (!existingCourse) {
+        throw new NotFoundError("Course not found");
+      }
+
+      if (existingCourse.instructorId !== instructorId) {
+        throw new ForbiddenError("You are not allowed to update this course");
+      }
+
+      if (existingCourse.status === "archived") {
+        throw new ConflictError("Archived courses cannot be updated");
+      }
+
+      const updateData: Partial<typeof courses.$inferInsert> = {
+        updatedAt: new Date(),
+      };
+
+      if (input.title !== undefined) {
+        updateData.title = input.title;
+      }
+
+      if (input.description !== undefined) {
+        updateData.description = input.description;
+      }
+
+      const [updatedCourse] = await tx
+        .update(courses)
+        .set(updateData)
+        .where(
+          and(eq(courses.id, courseId), eq(courses.instructorId, instructorId)),
+        )
+        .returning();
+      if (!updatedCourse) {
+        throw new NotFoundError("Course could not be updated");
+      }
+
+      return updatedCourse;
+    });
+  },
+
+  /**
+   * Archives a published course owned by the instructor.
+   *
+   * Archiving preserves the course and its associated data.
+   * The original publishedAt timestamp is also preserved.
+   */
+  async archiveCourse(courseId: string, instructorId: string): Promise<Course> {
+    return db.transaction(async (tx) => {
+      const [existingCourse] = await tx
+        .select()
+        .from(courses)
+        .where(eq(courses.id, courseId))
+        .limit(1)
+        .for("update");
+
+      if (!existingCourse) {
+        throw new NotFoundError("Course not found");
+      }
+
+      if (existingCourse.instructorId !== instructorId) {
+        throw new ForbiddenError("You are not allowed to archive this course");
+      }
+
+      // Make the operation idempotent.
+      if (existingCourse.status !== "published") {
+        throw new ConflictError("Only published courses can be archived");
+      }
+
+      const [archivedCourse] = await tx
+        .update(courses)
+        .set({ status: "archived", updatedAt: new Date() })
+        .where(eq(courses.id, courseId))
+        .returning();
+
+      if (!archivedCourse) {
+        throw new ConflictError("Course could not be archived");
+      }
+
+      return archivedCourse;
+    });
+  },
+
+  /**
+   * Publishes a draft course owned by the instructor.
+   *
+   * Publishing makes the course publicly accessible.
+   * The publishedAt timestamp is set only once.
+   */
+  async publishCourse(courseId: string, instructorId: string): Promise<Course> {
+    return db.transaction(async (tx) => {
+      const [existingCourse] = await tx
+        .select()
+        .from(courses)
+        .where(eq(courses.id, courseId))
+        .limit(1)
+        .for("share");
+
+      if (!existingCourse) {
+        throw new NotFoundError("Course not found");
+      }
+
+      if (existingCourse.instructorId !== instructorId) {
+        throw new ForbiddenError("You are not allowed to publish this course");
+      }
+
+      if (existingCourse.status !== "draft") {
+        throw new ConflictError(
+          `Only draft courses can be published. Current status: ${existingCourse.status}`,
+        );
+      }
+
+      const now = new Date();
+
+      const [publishedCourse] = await tx
+        .update(courses)
+        .set({ status: "published", publishedAt: now, updatedAt: now })
+        .where(
+          and(eq(courses.id, courseId), eq(courses.instructorId, instructorId)),
+        )
+        .returning();
+
+      if (!publishedCourse) {
+        throw new ConflictError("Course could not be published");
+      }
+
+      return publishedCourse;
+    });
   },
 };

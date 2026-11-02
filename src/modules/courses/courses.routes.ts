@@ -3,6 +3,9 @@ import {
   createCourseController,
   getCourseController,
   getCourseByIdController,
+  updateCourseController,
+  archiveCourseController,
+  publishCourseController,
 } from "./courses.controller.js";
 import { authenticate } from "@/shared/middleware/authenticate.js";
 import { authorizeRoles } from "@/shared/middleware/authorize.js";
@@ -16,3 +19,15 @@ courseRouter
   .post(authenticate, authorizeRoles("instructor"), createCourseController);
 
 courseRouter.route("/:courseId").get(getCourseByIdController);
+
+courseRouter
+  .route("/:courseId")
+  .patch(authenticate, authorizeRoles("instructor"), updateCourseController);
+
+courseRouter
+  .route("/:courseId")
+  .patch(authenticate, authorizeRoles("instructor"), archiveCourseController);
+
+courseRouter
+  .route("/:courseId/publish")
+  .patch(authenticate, authorizeRoles("instructor"), publishCourseController);
