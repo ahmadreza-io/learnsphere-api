@@ -9,6 +9,7 @@ import {
 } from "./courses.controller.js";
 import { authenticate } from "@/shared/middleware/authenticate.js";
 import { authorizeRoles } from "@/shared/middleware/authorize.js";
+import { sectionRouter } from "../sections/sections.routes.js";
 
 export const courseRouter = Router();
 
@@ -31,3 +32,6 @@ courseRouter
 courseRouter
   .route("/:courseId/publish")
   .patch(authenticate, authorizeRoles("instructor"), publishCourseController);
+
+// Nested section routes
+courseRouter.use("/:courseId/sections", sectionRouter);

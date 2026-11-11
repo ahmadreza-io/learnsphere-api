@@ -33,6 +33,7 @@ export const sections = pgTable(
       .defaultNow(),
   },
   (table) => [
+    // Its purpose is to ensure that two sections within the same course cannot have the same position.
     // This enforces uniqueness for the combination of course and position.
     // For example, two sections in the same course cannot both occupy position 2. But different courses can each have a section at position 2.
 
