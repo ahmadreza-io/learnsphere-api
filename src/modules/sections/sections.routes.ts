@@ -9,6 +9,8 @@ import {
 import { authenticate } from "@/shared/middleware/authenticate.js";
 import { authorizeRoles } from "@/shared/middleware/authorize.js";
 
+import { lessonRouter } from "../lessons/lessons.route.js";
+
 export const sectionRouter = Router({ mergeParams: true });
 
 sectionRouter
@@ -28,3 +30,5 @@ sectionRouter
 sectionRouter
   .route(":/sectionId")
   .delete(authenticate, authorizeRoles("instructor"), deleteSectionController);
+
+sectionRouter.use("/:sectionId/lessons", lessonRouter);
