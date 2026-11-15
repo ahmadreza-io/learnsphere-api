@@ -10,6 +10,7 @@ import {
 import { authenticate } from "@/shared/middleware/authenticate.js";
 import { authorizeRoles } from "@/shared/middleware/authorize.js";
 import { sectionRouter } from "../sections/sections.routes.js";
+import { courseEnrollmentRouter } from "../enrollments/enrollments.route.js";
 
 export const courseRouter = Router();
 
@@ -35,3 +36,4 @@ courseRouter
 
 // Nested section routes
 courseRouter.use("/:courseId/sections", sectionRouter);
+courseRouter.use("/:courseId/enrollments", courseEnrollmentRouter);
