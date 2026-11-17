@@ -133,7 +133,7 @@ export const courseService = {
       .where(whereCondition)
       .orderBy(desc(courses.createdAt), asc(courses.id))
       .limit(limit)
-      .offset((page - 1) * limit);
+      .offset(offset);
 
     return {
       courses: courseList,
