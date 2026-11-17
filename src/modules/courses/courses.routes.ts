@@ -12,6 +12,7 @@ import { authorizeRoles } from "@/shared/middleware/authorize.js";
 import { sectionRouter } from "../sections/sections.routes.js";
 import { courseEnrollmentRouter } from "../enrollments/enrollments.route.js";
 import { progressRouter } from "../progress/progress.routes.js";
+import { reviewsRouter } from "../reviews/reviews.routes.js";
 
 export const courseRouter = Router();
 
@@ -39,3 +40,4 @@ courseRouter
 courseRouter.use("/:courseId", progressRouter);
 courseRouter.use("/:courseId/sections", sectionRouter);
 courseRouter.use("/:courseId/enrollments", courseEnrollmentRouter);
+courseRouter.use("/:courseId/reviews", reviewsRouter);
