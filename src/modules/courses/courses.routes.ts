@@ -11,6 +11,7 @@ import { authenticate } from "@/shared/middleware/authenticate.js";
 import { authorizeRoles } from "@/shared/middleware/authorize.js";
 import { sectionRouter } from "../sections/sections.routes.js";
 import { courseEnrollmentRouter } from "../enrollments/enrollments.route.js";
+import { progressRouter } from "../progress/progress.routes.js";
 
 export const courseRouter = Router();
 
@@ -35,5 +36,6 @@ courseRouter
   .patch(authenticate, authorizeRoles("instructor"), publishCourseController);
 
 // Nested section routes
+courseRouter.use("/:courseId", progressRouter);
 courseRouter.use("/:courseId/sections", sectionRouter);
 courseRouter.use("/:courseId/enrollments", courseEnrollmentRouter);
