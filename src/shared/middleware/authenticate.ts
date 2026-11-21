@@ -30,7 +30,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
         algorithms: ["HS256"],
         issuer: ACCESS_TOKEN_ISSUER,
         audience: ACCESS_TOKEN_AUDIENCE,
-        typ: "JWT",
+        type: "JWT",
         requiredClaims: ["sub", "iat", "exp", "role"],
       });
   } catch (error) {

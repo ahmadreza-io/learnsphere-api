@@ -28,7 +28,7 @@ sectionRouter
   .patch(authenticate, authorizeRoles("instructor"), updateSectionController);
 
 sectionRouter
-  .route(":/sectionId")
+  .route("/:sectionId")
   .delete(authenticate, authorizeRoles("instructor"), deleteSectionController);
 
 sectionRouter.use("/:sectionId/lessons", lessonRouter);
