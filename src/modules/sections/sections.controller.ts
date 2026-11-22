@@ -79,7 +79,7 @@ export const deleteSectionController: RequestHandler = async (req, res) => {
   const deletedSection = await sectionService.deleteSection(
     courseId,
     sectionId,
-    req.auth.role,
+    req.auth.userId,
   );
 
   const response: ApiResponse<Section> = {
