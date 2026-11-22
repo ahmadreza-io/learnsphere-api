@@ -348,7 +348,7 @@ export const lessonService = {
         .select()
         .from(lessons)
         .where(eq(lessons.sectionId, sectionId))
-        .orderBy(asc(sections.position));
+        .orderBy(asc(lessons.position));
     });
   },
 };
