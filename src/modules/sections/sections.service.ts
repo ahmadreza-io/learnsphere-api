@@ -229,7 +229,7 @@ export const sectionService = {
     instructorId: string,
   ): Promise<Section> {
     try {
-      return db.transaction(async (tx) => {
+      return await db.transaction(async (tx) => {
         const [course] = await tx
           .select({
             id: courses.id,
