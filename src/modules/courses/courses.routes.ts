@@ -29,7 +29,7 @@ courseRouter
   .patch(authenticate, authorizeRoles("instructor"), updateCourseController);
 
 courseRouter
-  .route("/:courseId")
+  .route("/:courseId/archive")
   .patch(authenticate, authorizeRoles("instructor"), archiveCourseController);
 
 courseRouter

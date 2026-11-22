@@ -249,6 +249,11 @@ export const courseService = {
       }
 
       // Make the operation idempotent.
+
+      if (existingCourse.status === "archived") {
+        return existingCourse;
+      }
+
       if (existingCourse.status !== "published") {
         throw new ConflictError("Only published courses can be archived");
       }
