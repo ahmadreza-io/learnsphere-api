@@ -122,7 +122,8 @@ export const lessonService = {
           status: courses.status,
         })
         .from(courses)
-        .where(eq(courses.id, courseId));
+        .where(eq(courses.id, courseId))
+        .for("update");
 
       if (!course) {
         throw new NotFoundError("Course not found");
@@ -139,7 +140,8 @@ export const lessonService = {
       const [section] = await tx
         .select({ id: sections.id })
         .from(sections)
-        .where(and(eq(courses.id, courseId), eq(sections.id, sectionId)))
+        .where(and(eq(sections.courseId, courseId), eq(sections.id, sectionId)))
+        .limit(1)
         .for("update");
 
       if (!section) {
