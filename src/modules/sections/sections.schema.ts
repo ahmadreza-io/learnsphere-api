@@ -28,6 +28,7 @@ export const updateSectionSchema = z
     title: sectionTitleSchema,
     description: sectionDescriptionSchema,
   })
+  .partial()
   .strict()
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "At least one field must be provided for an update",
