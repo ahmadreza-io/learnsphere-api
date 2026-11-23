@@ -23,7 +23,7 @@ export const reviewsService = {
   ): Promise<Review> {
     return db.transaction(async (tx) => {
       const [course] = await tx
-        .select({ id: courses.id, instructorId: courses.status })
+        .select({ id: courses.id, instructorId: courses.instructorId })
         .from(courses)
         .where(eq(courses.id, courseId))
         .for("share");
