@@ -25,14 +25,15 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   // 2. Verify the token's signature and standard claims.
   let payload: JWTPayload;
   try {
-    (({ payload } = await jwtVerify(token, accessTokenKey)),
-      {
-        algorithms: ["HS256"],
-        issuer: ACCESS_TOKEN_ISSUER,
-        audience: ACCESS_TOKEN_AUDIENCE,
-        type: "JWT",
-        requiredClaims: ["sub", "iat", "exp", "role"],
-      });
+    const result = await jwtVerify(token, accessTokenKey, {
+      algorithms: ["HS256"],
+      issuer: ACCESS_TOKEN_ISSUER,
+      audience: ACCESS_TOKEN_AUDIENCE,
+      typ: "JWT",
+      requiredClaims: ["sub", "iat", "exp", "role"],
+    });
+
+    payload = result.payload;
   } catch (error) {
     throw new UnAuthorizedError("Invalid or expired access token");
   }

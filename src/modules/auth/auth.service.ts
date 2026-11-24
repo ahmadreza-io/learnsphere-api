@@ -121,7 +121,7 @@ export const authService = {
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setSubject(authUser.id)
       .setIssuer(ACCESS_TOKEN_ISSUER)
-      .setAudience(ACCESS_TOKEN_ISSUER)
+      .setAudience(ACCESS_TOKEN_AUDIENCE)
       .setIssuedAt()
       .setExpirationTime(ACCESS_TOKEN_TTL)
       .sign(accessTokenKey);
