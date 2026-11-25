@@ -5,3 +5,5 @@ export * from "./lessons.schema.js";
 export * from "./enrollments.schema.js";
 export * from "./lesson_progress.schema.js";
 export * from "./reviews.schema.js";
+export * from "./sessions.schema.js";
+export * from "./refresh-tokens.schema.js";

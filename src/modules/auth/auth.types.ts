@@ -8,6 +8,7 @@ export type AuthUser = Pick<
 export type LoginResult = {
   user: AuthUser;
   accessToken: string;
+  refreshToken: string;
 };
 
 export type AuthContext = {

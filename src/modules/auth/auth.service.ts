@@ -1,8 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/shared/db/client.js";
-import { users } from "@/shared/db/schema/users.schema.js";
-import { SignJWT } from "jose";
-import { env } from "@/config/env.js";
+import { users } from "@/shared/db/schema/index.js";
+import { sessionService } from "./session.service.js";
 import bcrypt from "bcrypt";
 import {
   ConflictError,
@@ -12,6 +11,10 @@ import {
 
 import type { RegisterInput, LoginInput } from "./auth.schema.js";
 import type { AuthUser, LoginResult } from "./auth.types.js";
+import {
+  generateRefreshToken,
+  hashRefreshToken,
+} from "./refresh-token.utils.js";
 
 import {
   ACCESS_TOKEN_AUDIENCE,
@@ -19,6 +22,8 @@ import {
   ACCESS_TOKEN_TTL,
   accessTokenKey,
 } from "./auth.constants.js";
+
+import { generateAccessToken } from "./access-token.utils.js";
 
 const BCRYPT_SALT_ROUNDS = 12;
 
@@ -114,21 +119,28 @@ export const authService = {
       role: user.role,
     };
 
-    // 5. Sign a short-lived access token.
-    const accessToken = await new SignJWT({
-      role: authUser.role,
-    })
-      .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-      .setSubject(authUser.id)
-      .setIssuer(ACCESS_TOKEN_ISSUER)
-      .setAudience(ACCESS_TOKEN_AUDIENCE)
-      .setIssuedAt()
-      .setExpirationTime(ACCESS_TOKEN_TTL)
-      .sign(accessTokenKey);
+    //  Sign a short-lived access token.
+    const accessToken = await generateAccessToken(authUser);
+
+    // Generate the refresh token.
+    const refreshToken = generateRefreshToken();
+
+    // Hash the refresh token before database storage.
+    const refreshTokenHash = hashRefreshToken(refreshToken);
+
+    // Create the session and store the refresh-token hash.
+
+    await sessionService.createSession({
+      userId: authUser.id,
+      refreshTokenHash,
+    });
+
+    //  Return the credentials to the controller.
 
     return {
       user: authUser,
       accessToken,
+      refreshToken,
     };
   },
 };

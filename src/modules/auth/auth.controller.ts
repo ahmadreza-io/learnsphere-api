@@ -4,8 +4,11 @@ import { authService } from "./auth.service.js";
 import type { ApiResponse } from "@/shared/types/api-response.js";
 import type { AuthContext, AuthUser } from "./auth.types.js";
 import { loginSchema } from "./auth.schema.js";
-import type { LoginResult } from "./auth.types.js";
 import { UnAuthorizedError } from "@/shared/errors/app.error.js";
+import {
+  REFRESH_TOKEN_COOKIE_NAME,
+  refreshTokenCookieOptions,
+} from "./auth.cookies.js";
 
 export const registerController: RequestHandler = async (req, res) => {
   // 1. Validate and normalize the incoming request.
@@ -30,11 +33,27 @@ export const loginController: RequestHandler = async (req, res) => {
 
   const result = await authService.login(input);
 
-  const response: ApiResponse<LoginResult> = {
+  // Send the refresh token through an HttpOnly cookie.
+
+  res.cookie(
+    REFRESH_TOKEN_COOKIE_NAME,
+    result.refreshToken,
+    refreshTokenCookieOptions,
+  );
+
+  const response: ApiResponse<{
+    user: AuthUser;
+    accessToken: string;
+  }> = {
     success: true,
     message: "Login successful",
-    data: result,
+    data: {
+      user: result.user,
+      accessToken: result.accessToken,
+    },
   };
+
+  //  Return only the public login data.
 
   return res.status(200).json(response);
 };
