@@ -24,7 +24,7 @@ app.use("/api/v1/courses", courseRouter);
 app.use("/api/v1/enrollments", enrollmentRouter);
 
 // unknown routes
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   next(new NotFoundError("Route not found"));
 });
 

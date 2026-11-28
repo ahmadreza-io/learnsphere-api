@@ -1,4 +1,4 @@
-import { afterEach } from "vitest";
+import { afterEach, beforeAll } from "vitest";
 import { sql } from "drizzle-orm";
 import { db } from "../src/shared/db/client.js";
 import { env } from "../src/config/env";
@@ -17,6 +17,8 @@ if (databaseName !== "learnsphere_test") {
 afterEach(async () => {
   await db.execute(sql`
       TRUNCATE TABLE
+      refresh_tokens,
+      sessions,
       reviews,
       lesson_progress,
       enrollments,
