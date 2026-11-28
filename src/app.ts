@@ -14,7 +14,18 @@ const app = express();
 app.disable("x-powered-by");
 
 app.use(helmet());
-app.use(pinoHttp());
+app.use(
+  pinoHttp({
+    redact: {
+      paths: [
+        "req.headers.authorization",
+        "req.headers.cookie",
+        "res.header",
+      ],
+      censor: "[REDACTED]",
+    },
+  }),
+);
 app.use(express.json({ limit: "1mb" }));
 
 app.use(cookieParser());

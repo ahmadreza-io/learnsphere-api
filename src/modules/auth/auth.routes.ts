@@ -17,13 +17,5 @@ authRouter.route("/login").post(loginController);
 authRouter.route("/me").get(authenticate, meController);
 authRouter.route("/refresh").post(refreshController);
 
-// Temporary endpoint for verifying role-based authorization.
-authRouter
-  .route("/authorization-check")
-  .get(authenticate, authorizeRoles("instructor", "admin"), (req, res) => {
-    res.status(200).json({
-      success: true,
-      message: "Role authorization passed",
-      data: null,
-    });
-  });
+
+
