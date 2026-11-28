@@ -16,9 +16,8 @@ const envSchema = z.object({
   DATABASE_URL: databaseUrlSchema,
 
   ACCESS_TOKEN_SECRET: secretSchema,
-  REFRESH_TOKEN_SECRET: secretSchema,
+
   ACCESS_TOKEN_EXPIRES_IN: z.string().default("15m"),
-  REFRESH_TOKEN_EXPIRES_IN: z.string().default("7d"),
 });
 
 export const env = envSchema.parse(process.env);
