@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, gt } from "drizzle-orm";
 
 import { db } from "@/shared/db/client.js";
 import { refreshTokens } from "@/shared/db/schema/refresh-tokens.schema.js";
@@ -29,6 +29,22 @@ export const logoutService = {
       .set({ revokedAt: new Date() })
       .where(
         and(eq(sessions.id, tokenRecord.sessionId), isNull(sessions.revokedAt)),
+      );
+  },
+
+  // Revoke all active sessions belonging to the supplied user.
+  async logoutAll(userId: string) {
+    const now = new Date();
+
+    await db
+      .update(sessions)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, now),
+        ),
       );
   },
 };

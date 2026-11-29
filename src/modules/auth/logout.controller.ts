@@ -8,6 +8,8 @@ import {
 
 import { logoutService } from "./logout.service.js";
 
+import { UnAuthorizedError } from "@/shared/errors/app.error.js";
+
 export const logoutController: RequestHandler = async (req, res) => {
   const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
 
@@ -22,6 +24,25 @@ export const logoutController: RequestHandler = async (req, res) => {
   const response: ApiResponse<null> = {
     success: true,
     message: "Logout successful",
+    data: null,
+  };
+
+  return res.status(200).json(response);
+};
+
+export const logoutAllController: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new UnAuthorizedError("Authentication required");
+  }
+
+  await logoutService.logoutAll(req.auth.userId);
+
+  // Clear the refresh-token cookie on this browser.
+  res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, refreshTokenCookieClearOptions);
+
+  const response: ApiResponse<null> = {
+    success: true,
+    message: "Logged out from all devices successfully",
     data: null,
   };
 
