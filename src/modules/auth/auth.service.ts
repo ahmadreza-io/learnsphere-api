@@ -16,13 +16,6 @@ import {
   hashRefreshToken,
 } from "./refresh-token.utils.js";
 
-import {
-  ACCESS_TOKEN_AUDIENCE,
-  ACCESS_TOKEN_ISSUER,
-  ACCESS_TOKEN_TTL,
-  accessTokenKey,
-} from "./auth.constants.js";
-
 import { generateAccessToken } from "./access-token.utils.js";
 
 const BCRYPT_SALT_ROUNDS = 12;
