@@ -56,5 +56,7 @@ export const lessons = pgTable(
       )
       `
     ),
+
+    check('lessons_position_positive_check', sql`${table.position}>0`),
   ]
 );
